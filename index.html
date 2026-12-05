@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logistics Knapsack Optimizer - 0/1 Knapsack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">LK</div>
+        <div>
+          <h1 class="brand-title">Logistics Knapsack Optimizer</h1>
+          <p class="brand-sub">Optimasi Pemilihan Paket Pengiriman Menggunakan Algoritma 0/1 Knapsack</p>
+        </div>
+      </div>
+      <div class="backend-status" id="backend-status">
+        <span class="status-dot"></span>
+        <span id="backend-status-text">Menghubungkan ke Backend Go...</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="navbar" aria-label="Navigasi Utama">
+    <div class="container nav-links">
+      <button class="nav-btn active" data-section="dashboard">Dashboard</button>
+      <button class="nav-btn" data-section="packages">Data Paket</button>
+      <button class="nav-btn" data-section="optimize">Optimasi Knapsack</button>
+      <button class="nav-btn" data-section="compare">Perbandingan Algoritma</button>
+    </div>
+  </nav>
+
+  <main class="container main-content">
+    <!-- ==================== DASHBOARD ==================== -->
+    <section id="section-dashboard" class="page-section active">
+      <div class="card hero-card">
+        <div class="hero-text">
+          <span class="pill-accent">Analisis Kompleksitas Algoritma</span>
+          <h2>Logistics Knapsack Optimizer</h2>
+          <p class="subtitle">Optimasi Pemilihan Paket Pengiriman Menggunakan Algoritma 0/1 Knapsack</p>
+          <p class="desc">
+            Aplikasi ini membantu perusahaan logistik menentukan kombinasi paket terbaik yang dapat dimuat ke dalam satu kendaraan pengiriman berkapasitas terbatas. Setiap paket bersifat <strong>0/1</strong> (dipilih seluruhnya atau tidak sama sekali) dengan tujuan memaksimalkan total nilai paket tanpa melebihi kapasitas kendaraan.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-accent" onclick="navigateTo('optimize')">Mulai Optimasi Sekarang</button>
+            <button class="btn btn-outline" onclick="navigateTo('compare')">Uji Perbandingan Algoritma</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="card stat-card">
+          <span class="stat-label">Jumlah Paket Tersedia</span>
+          <strong class="stat-value" id="dash-total-packages">-</strong>
+          <span class="stat-meta" id="dash-dataset-meta">Memuat dataset lokal...</span>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label">Kapasitas Kendaraan</span>
+          <strong class="stat-value" id="dash-capacity">20 kg</strong>
+          <span class="stat-meta" id="dash-vehicle-meta">Kendaraan: Motorcycle</span>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label">Total Berat Paket Terpilih</span>
+          <strong class="stat-value" id="dash-selected-weight">0 kg</strong>
+          <span class="stat-meta" id="dash-selected-count">Belum ada optimasi dijalankan</span>
+        </div>
+        <div class="card stat-card stat-highlight">
+          <span class="stat-label">Total Nilai Maksimal</span>
+          <strong class="stat-value" id="dash-max-value">0</strong>
+          <span class="stat-meta">Nilai paket berhasil dimaksimalkan</span>
+        </div>
+      </div>
+
+
+    </section>
+
+    <!-- ==================== DATA PAKET ==================== -->
+    <section id="section-packages" class="page-section">
+      <div class="card info-banner">
+        <strong>Catatan Sumber Data &amp; Simulasi Kolom:</strong>
+        Data utama berasal dari file lokal <code id="pkg-source-path">amazon_delivery.csv</code> (<span id="pkg-valid-info">-</span> baris valid, <span id="pkg-invalid-info">-</span> baris tidak valid diabaikan). Kolom <em>Berat (kg)</em> merupakan simulasi dari <code>round(Delivery_Time / 10)</code> dan kolom <em>Nilai Paket</em> merupakan simulasi dari <code>round(Agent_Rating &times; 10)</code>, bukan kolom nilai/berat asli dari Kaggle.
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <div>
+            <h2>Data Paket Pengiriman</h2>
+            <p class="muted-text" id="pkg-count-info">Menampilkan data paket...</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-accent" onclick="openPackageModal()">+ Tambah Paket</button>
+            <button class="btn btn-outline" onclick="reloadDatasetFromCSV()">Muat Ulang CSV</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="field grow">
+            <label for="pkg-search">Cari Paket (ID / Nama / Kategori)</label>
+            <input type="text" id="pkg-search" placeholder="Ketik ID atau nama paket..." />
+          </div>
+          <div class="field">
+            <label for="pkg-category-filter">Filter Kategori</label>
+            <select id="pkg-category-filter">
+              <option value="ALL">Semua Kategori</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pkg-status-filter">Filter Status</label>
+            <select id="pkg-status-filter">
+              <option value="ALL">Semua Status</option>
+              <option value="Tersedia">Tersedia</option>
+              <option value="Terpilih">Terpilih</option>
+              <option value="Tidak Terpilih">Tidak Terpilih</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID Paket</th>
+                <th>Nama Paket</th>
+                <th>Kategori</th>
+                <th>Berat (kg)</th>
+                <th>Nilai Paket</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="pkg-table-body">
+              <tr><td colspan="7" class="empty-cell">Memuat data paket...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <button class="btn btn-sm btn-outline" id="pkg-prev-btn" onclick="changePackagePage(-1)">&laquo; Sebelumnya</button>
+          <span id="pkg-page-info">Halaman 1 dari 1</span>
+          <button class="btn btn-sm btn-outline" id="pkg-next-btn" onclick="changePackagePage(1)">Berikutnya &raquo;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== OPTIMASI KNAPSACK ==================== -->
+    <section id="section-optimize" class="page-section">
+      <div class="card">
+        <h2>Optimasi Pemilihan Paket (0/1 Knapsack)</h2>
+        <p class="muted-text">
+          Pilih jenis kendaraan, kapasitas muatan, jumlah paket pertama yang diproses dari dataset aktif, dan pendekatan algoritma yang dijalankan oleh backend Go.
+        </p>
+
+        <form id="optimize-form" class="form-grid" onsubmit="runOptimization(event)">
+          <div class="field">
+            <label for="opt-vehicle">Jenis Kendaraan</label>
+            <select id="opt-vehicle" onchange="onVehicleChange()">
+              <option value="Motorcycle" data-cap="20" selected>Motorcycle (Default: 20 kg)</option>
+              <option value="Scooter" data-cap="15">Scooter (Default: 15 kg)</option>
+              <option value="Van" data-cap="100">Van (Default: 100 kg)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="opt-capacity">Kapasitas Kendaraan (kg)</label>
+            <input type="number" id="opt-capacity" value="20" min="1" required />
+          </div>
+          <div class="field">
+            <label for="opt-n">Jumlah Paket Diproses (n)</label>
+            <input type="number" id="opt-n" value="20" min="1" required />
+          </div>
+          <div class="field">
+            <label for="opt-algorithm">Algoritma</label>
+            <select id="opt-algorithm">
+              <option value="iterative">Iteratif (Dynamic Programming)</option>
+              <option value="recursive">Rekursif (Tanpa Memoization, maks n=32)</option>
+            </select>
+          </div>
+          <div class="field form-submit">
+            <button type="submit" class="btn btn-accent btn-block" id="btn-optimize">Optimasi Sekarang</button>
+          </div>
+        </form>
+
+        <div id="opt-alert" class="alert hidden"></div>
+      </div>
+
+      <div id="opt-results-wrap" class="hidden">
+        <div class="stats-grid">
+          <div class="card stat-card">
+            <span class="stat-label">Total Berat Terpilih</span>
+            <strong class="stat-value" id="opt-res-weight">0 kg</strong>
+            <span class="stat-meta" id="opt-res-cap-info">dari 0 kg kapasitas</span>
+          </div>
+          <div class="card stat-card stat-highlight">
+            <span class="stat-label">Total Nilai Paket Maksimal</span>
+            <strong class="stat-value" id="opt-res-value">0</strong>
+            <span class="stat-meta" id="opt-res-alg">-</span>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Sisa Kapasitas</span>
+            <strong class="stat-value" id="opt-res-remaining">0 kg</strong>
+            <span class="stat-meta" id="opt-res-util">Utilisasi 0%</span>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Paket Berhasil Dimuat</span>
+            <strong class="stat-value" id="opt-res-count">0 / 0</strong>
+            <span class="stat-meta" id="opt-res-time">Waktu: 0 ms</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="progress-header">
+            <span>Utilisasi Kapasitas Kendaraan (<strong id="opt-progress-label">0%</strong>)</span>
+            <span id="opt-progress-detail">0 / 0 kg</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="opt-progress-bar" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <h3>Daftar Paket Terpilih (<span id="opt-sel-badge">0</span>)</h3>
+            <div class="table-wrap compact-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID Paket</th>
+                    <th>Nama Paket</th>
+                    <th>Kategori</th>
+                    <th>Berat</th>
+                    <th>Nilai</th>
+                  </tr>
+                </thead>
+                <tbody id="opt-selected-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Daftar Paket Tidak Terpilih (<span id="opt-unsel-badge">0</span>)</h3>
+            <div class="table-wrap compact-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID Paket</th>
+                    <th>Nama Paket</th>
+                    <th>Kategori</th>
+                    <th>Berat</th>
+                    <th>Nilai</th>
+                  </tr>
+                </thead>
+                <tbody id="opt-unselected-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PERBANDINGAN ALGORITMA ==================== -->
+    <section id="section-compare" class="page-section">
+      <div class="card">
+        <h2>Perbandingan Algoritma Iteratif vs Rekursif</h2>
+        <p class="muted-text">
+          Kedua algoritma dijalankan langsung di backend Go menggunakan data paket yang sama dari dataset lokal, serta diukur secara aktual menggunakan <code>time.Now()</code> / <code>time.Since()</code> (tanpa angka buatan).
+        </p>
+
+        <div class="two-col-grid algo-cards">
+          <div class="mini-card">
+            <h4>Algoritma Iteratif (Dynamic Programming)</h4>
+            <p>Menggunakan tabel DP 2 dimensi untuk menyimpan solusi submasalah secara bottom-up. Kompleksitas waktu: <strong>O(n &times; W)</strong>.</p>
+          </div>
+          <div class="mini-card mini-card-accent">
+            <h4>Algoritma Rekursif (Tanpa Memoization)</h4>
+            <p>Mengevaluasi dua cabang keputusan (ambil atau lewati) pada setiap paket secara berulang. Kompleksitas waktu: <strong>O(2<sup>n</sup>)</strong>.</p>
+          </div>
+        </div>
+
+        <div class="form-grid compare-form">
+          <div class="field">
+            <label for="cmp-n">Jumlah Paket (n, maks 32 untuk rekursif)</label>
+            <input type="number" id="cmp-n" value="20" min="1" max="32" />
+          </div>
+          <div class="field">
+            <label for="cmp-cap">Kapasitas Kendaraan (W kg)</label>
+            <input type="number" id="cmp-cap" value="20" min="1" />
+          </div>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-navy" onclick="runSingleCompare('iterative')">Jalankan Algoritma Iteratif</button>
+          <button class="btn btn-outline" onclick="runSingleCompare('recursive')">Jalankan Algoritma Rekursif</button>
+          <button class="btn btn-accent" onclick="runSingleCompare('both')">Jalankan Keduanya untuk Perbandingan</button>
+        </div>
+
+        <div id="cmp-single-alert" class="alert hidden"></div>
+
+        <div id="cmp-single-result" class="compare-result-box hidden">
+          <div class="stats-grid">
+            <div class="card stat-card">
+              <span class="stat-label">Nilai Maksimum (Iteratif)</span>
+              <strong class="stat-value" id="cmp-iter-val">-</strong>
+              <span class="stat-meta" id="cmp-iter-time">- ms</span>
+            </div>
+            <div class="card stat-card">
+              <span class="stat-label">Nilai Maksimum (Rekursif)</span>
+              <strong class="stat-value" id="cmp-rec-val">-</strong>
+              <span class="stat-meta" id="cmp-rec-time">- ms</span>
+            </div>
+            <div class="card stat-card">
+              <span class="stat-label">Jumlah Paket Diproses</span>
+              <strong class="stat-value" id="cmp-proc-n">-</strong>
+              <span class="stat-meta" id="cmp-proc-cap">Kapasitas: - kg</span>
+            </div>
+            <div class="card stat-card stat-highlight">
+              <span class="stat-label">Algoritma Lebih Cepat</span>
+              <strong class="stat-value text-sm" id="cmp-faster">-</strong>
+              <span class="stat-meta" id="cmp-match-status">-</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <div>
+            <h3>Pengujian Running Time Multi-Ukuran Input</h3>
+            <p class="muted-text">Mengukur waktu eksekusi aktual pada ukuran input n = 5, 10, 15, 20, dan 25 dengan kapasitas kendaraan yang sama.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-accent" id="btn-benchmark" onclick="runBenchmark()">Jalankan Pengujian (5, 10, 15, 20, 25)</button>
+          </div>
+        </div>
+
+        <div id="cmp-bench-alert" class="alert hidden"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Input Size (n)</th>
+                <th>Kapasitas (W)</th>
+                <th>Nilai Maks. Iteratif</th>
+                <th>Nilai Maks. Rekursif</th>
+                <th>Iteratif (ms)</th>
+                <th>Rekursif (ms)</th>
+                <th>Lebih Cepat</th>
+              </tr>
+            </thead>
+            <tbody id="bench-table-body">
+              <tr>
+                <td colspan="7" class="empty-cell">Klik tombol "Jalankan Pengujian (5, 10, 15, 20, 25)" untuk mengukur running time aktual dari Go.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Grafik Perbandingan Running Time (ms)</h3>
+        <p class="muted-text">Sumbu X menunjukkan ukuran input (jumlah paket), sedangkan sumbu Y menunjukkan waktu eksekusi aktual dalam milidetik (ms).</p>
+        <div class="chart-container">
+          <canvas id="runtime-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL TAMBAH / EDIT PAKET ==================== -->
+  <div id="pkg-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pkg-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="pkg-modal-title">Tambah Paket Baru</h3>
+        <button class="modal-close" onclick="closePackageModal()" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="pkg-form" onsubmit="savePackage(event)">
+        <input type="hidden" id="form-mode" value="add" />
+        <input type="hidden" id="form-orig-id" value="" />
+        <div class="modal-body">
+          <div class="field">
+            <label for="form-id">ID Paket (kosongkan untuk otomatis saat tambah)</label>
+            <input type="text" id="form-id" placeholder="Contoh: PKG-1001" />
+          </div>
+          <div class="field">
+            <label for="form-name">Nama Paket</label>
+            <input type="text" id="form-name" required placeholder="Contoh: Paket Electronics #01" />
+          </div>
+          <div class="field">
+            <label for="form-category">Kategori</label>
+            <input type="text" id="form-category" required placeholder="Contoh: Electronics" />
+          </div>
+          <div class="two-col-mini">
+            <div class="field">
+              <label for="form-weight">Berat (kg)</label>
+              <input type="number" id="form-weight" min="1" required placeholder="Contoh: 12" />
+            </div>
+            <div class="field">
+              <label for="form-value">Nilai Paket</label>
+              <input type="number" id="form-value" min="1" required placeholder="Contoh: 48" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="form-status">Status</label>
+            <select id="form-status">
+              <option value="Tersedia">Tersedia</option>
+              <option value="Terpilih">Terpilih</option>
+              <option value="Tidak Terpilih">Tidak Terpilih</option>
+            </select>
+          </div>
+          <div id="pkg-form-error" class="alert alert-error hidden"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closePackageModal()">Batal</button>
+          <button type="submit" class="btn btn-accent">Simpan Paket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container">
+      <span>Logistics Knapsack Optimizer &mdash; Tugas Besar Analisis Kompleksitas Algoritma (0/1 Knapsack &bull; Go Backend + Vanilla JS)</span>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
