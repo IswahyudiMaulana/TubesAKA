@@ -9,15 +9,22 @@ func maxInt(a int, b int) int {
 
 // knapsackIterative mempertahankan Dynamic Programming tabel 2D dari kode awal.
 func knapsackIterative(weights []int, values []int, capacity int) int {
-	n := len(weights)
-	dp := make([][]int, n+1)
-	for i := 0; i <= n; i++ {
+	var n, i, w int
+	var nilaiTanpaPaket, nilaiDenganPaket int
+	var dp [][]int
+
+	n = len(weights)
+	dp = make([][]int, n+1)
+
+	for i = 0; i <= n; i++ {
 		dp[i] = make([]int, capacity+1)
 	}
-	for i := 1; i <= n; i++ {
-		for w := 0; w <= capacity; w++ {
+	for i = 1; i <= n; i++ {
+		for w = 0; w <= capacity; w++ {
 			if weights[i-1] <= w {
-				dp[i][w] = maxInt(dp[i-1][w], values[i-1]+dp[i-1][w-weights[i-1]])
+				nilaiTanpaPaket = dp[i-1][w]
+				nilaiDenganPaket = values[i-1] + dp[i-1][w-weights[i-1]]
+				dp[i][w] = maxInt(nilaiTanpaPaket, nilaiDenganPaket)
 			} else {
 				dp[i][w] = dp[i-1][w]
 			}
@@ -28,14 +35,16 @@ func knapsackIterative(weights []int, values []int, capacity int) int {
 
 // knapsackRecursive memakai include/exclude tanpa memoization, sesuai kode awal.
 func knapsackRecursive(weights []int, values []int, n int, capacity int) int {
+	var nilaiAmbil, nilaiTidakAmbil int
+
 	if n == 0 || capacity == 0 {
 		return 0
-	}else if weights[n-1] > capacity {
+	} else if weights[n-1] > capacity {
 		return knapsackRecursive(weights, values, n-1, capacity)
-	}else{
-		include := values[n-1] + knapsackRecursive(weights, values, n-1, capacity-weights[n-1])
-		exclude := knapsackRecursive(weights, values, n-1, capacity)
-		return maxInt(include, exclude)
+	} else {
+		nilaiAmbil = values[n-1] + knapsackRecursive(weights, values, n-1, capacity-weights[n-1])
+		nilaiTidakAmbil = knapsackRecursive(weights, values, n-1, capacity)
+		return maxInt(nilaiAmbil, nilaiTidakAmbil)
 	}
 }
 
