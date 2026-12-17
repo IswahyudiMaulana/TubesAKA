@@ -56,23 +56,24 @@ func knapsackRecursive(weights []int, values []int, n int, capacity int) int {
 endfunction
 
 function KnapsackIteratif(in weights: array of int, in values: array of int, in capacity: int)->int
-	kamus
-		n: int
-		dp: array of array of int
-		i, w: int
-	algoritma
-		n = length(weights)
-		dp = array of array of int with size (n+1) x (capacity+1)
-		for i from 0 to n do
-			for w from 0 to capacity do
-				if weights[i-1] <= w then
-					dp[i][w] = maxInt(dp[i-1][w], values[i-1] + dp[i-1][w - weights[i-1]])
-				else
-					dp[i][w] = dp[i-1][w]
-				endif
-			endfor
+kamus
+	n: int
+	dp: array of array of int
+	i, w: int
+algoritma
+	n = length(weights)
+	dp = array of array of int with size (n+1) x (capacity+1)
+
+	for i=0 to n do
+		for w=0 to capacity do
+			if weights[i-1] <= w then
+				dp[i][w] = maxInt(dp[i-1][w], values[i-1] + dp[i-1][w - weights[i-1]])
+			else
+				dp[i][w] = dp[i-1][w]
+			endif
 		endfor
-		return dp[n][capacity]
+	endfor
+	return dp[n][capacity]
 endfunction
 
 function KnapsackRekursif(in weights: array of int, in values: array of int, in n: int, in capacity: int)->int
