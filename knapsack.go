@@ -81,8 +81,7 @@ kamus
 algoritma
 	if n = 0 or capacity = 0 then
 		return 0
-	endif
-	if weights[n-1] > capacity then
+	else ifif weights[n-1] > capacity then
 		return KnapsackRekursif(weights, values, n-1, capacity)
 	else
 		include = values[n-1] + KnapsackRekursif(weights, values, n-1, capacity - weights[n-1])
