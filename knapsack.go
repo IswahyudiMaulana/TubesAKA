@@ -78,15 +78,15 @@ endfunction
 
 function KnapsackRekursif(in weights: array of int, in values: array of int, in n: int, in capacity: int)->int
 kamus
-		include, exclude: int
+		Nilaiambil, NilaiTidakDiambil: int
 algoritma
 	if n = 0 or capacity = 0 then
 		return 0
 	else ifif weights[n-1] > capacity then
 		return KnapsackRekursif(weights, values, n-1, capacity)
 	else
-		include = values[n-1] + KnapsackRekursif(weights, values, n-1, capacity - weights[n-1])
-		exclude = KnapsackRekursif(weights, values, n-1, capacity)
-	return maxInt(include, exclude)
+		Nilaiambil = values[n-1] + KnapsackRekursif(weights, values, n-1, capacity - weights[n-1])
+		NilaiTidakDiambil = KnapsackRekursif(weights, values, n-1, capacity)
+	return maxInt(Nilaiambil, NilaiTidakDiambil)
 	endif
 endfunction*/
