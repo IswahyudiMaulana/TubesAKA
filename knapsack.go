@@ -19,7 +19,7 @@ func knapsackIterative(weights []int, values []int, capacity int) int {
 		dp[i] = make([]int, capacity+1)
 	}
 	for i = 1; i <= n; i++ {
-		for w = 0; w <= capacity; w++ {
+		for w = 0; w <= capacity; w++ { //tentukan mau <= atau <
 			if weights[i-1] <= w {
 				nilaiTanpaPaket = dp[i-1][w]
 				nilaiDenganPaket = values[i-1] + dp[i-1][w-weights[i-1]]
@@ -46,47 +46,40 @@ func knapsackRecursive(weights []int, values []int, n int, capacity int) int {
 	}
 }
 
-/*function maxInt(in a: int, in b : int)->int
-	kamus
-		if a>b then
-			return a
-		else
-			return b
-		endif
+/*function KnapsackIteratif(in weights: array of int, in values: array of int, in capacity: int)->integer
+kamus
+    n, i, w: integer
+    dp: array of array of integer
+algoritma
+    n = length(weights)
+    dp = array of array of integer with size (n + 1) x (capacity + 1)
+
+    for w = 0 to capacity do
+        dp[0][w] = 0
+    endfor
+    for i = 1 to n do
+        for w = 0 to capacity do
+            if weights[i - 1] <= w then
+                dp[i][w] = maxInt(dp[i - 1][w], values[i - 1] + dp[i - 1][w - weights[i - 1]])
+            else
+                dp[i][w] = dp[i - 1][w]
+            endif
+        endfor
+    endfor
+    return dp[n][capacity]
 endfunction
 
-function KnapsackIteratif(in weights: array of int, in values: array of int, in capacity: int)->int
+function KnapsackRekursif(in weights: array of int, in values: array of int, in n: int, in capacity: int)->integer
 kamus
-	n: int
-	dp: array of array of int
-	i, w: int
+    nilaiAmbil, nilaiTidakAmbil: integer
 algoritma
-	n = length(weights)
-	dp = array of array of int with size (n+1) x (capacity+1)
-
-	for i=0 to n do
-		for w=0 to capacity do
-			if weights[i-1] <= w then
-				dp[i][w] = maxInt(dp[i-1][w], values[i-1] + dp[i-1][w - weights[i-1]])
-			else
-				dp[i][w] = dp[i-1][w]
-			endif
-		endfor
-	endfor
-	return dp[n][capacity]
-endfunction
-
-function KnapsackRekursif(in weights: array of int, in values: array of int, in n: int, in capacity: int)->int
-kamus
-		Nilaiambil, NilaiTidakDiambil: int
-algoritma
-	if n = 0 or capacity = 0 then
-		return 0
-	else ifif weights[n-1] > capacity then
-		return KnapsackRekursif(weights, values, n-1, capacity)
-	else
-		Nilaiambil = values[n-1] + KnapsackRekursif(weights, values, n-1, capacity - weights[n-1])
-		NilaiTidakDiambil = KnapsackRekursif(weights, values, n-1, capacity)
-	return maxInt(Nilaiambil, NilaiTidakDiambil)
-	endif
+    if n = 0 or capacity = 0 then
+        return 0
+    else if weights[n - 1] > capacity then
+        return KnapsackRekursif(weights, values, n - 1, capacity)
+    else
+        nilaiAmbil = values[n - 1] + KnapsackRekursif(weights, values, n - 1, capacity - weights[n - 1])
+        nilaiTidakAmbil = KnapsackRekursif(weights, values, n - 1, capacity)
+        return maxInt(nilaiAmbil, nilaiTidakAmbil)
+    endif
 endfunction*/

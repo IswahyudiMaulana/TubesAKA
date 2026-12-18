@@ -27,9 +27,6 @@ type Item struct {
 	Value  int `json:"value"`
 }
 
-// loadDataset tetap memuat CSV lokal. Dataset dengan Weight/Value digunakan langsung.
-// Untuk CSV Amazon Delivery yang tersedia, dipakai Delivery_Time sebagai Weight
-// dan Agent_Rating dikonversi menjadi nilai integer (rating x 100) sebagai Value.
 func loadDataset(filename string) Dataset {
 	f, err := os.Open(filename)
 	if err != nil {
